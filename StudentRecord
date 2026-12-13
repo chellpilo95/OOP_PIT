@@ -1,0 +1,221 @@
+package StudentFile;
+
+
+import javax.swing.*;
+import javax.swing.border.AbstractBorder;
+import java.awt.*;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.io.IOException;
+
+public class StudentRecord extends JFrame {
+
+    // ================= GUI COMPONENTS =================
+    // GROUP NAME: <Your Group Name> | MEMBERS: <Member 1>, <Member 2>, <Member 3>
+    private JLabel titleLabel, nameLabel, courseLabel, yearLabel;
+    private JTextField nameField, courseField;
+    private JComboBox<String> yearBox;
+    private JButton saveButton, clearButton;
+
+    private StudentFileHandler fileHandler = new StudentFileHandler();
+
+    // Settings you can change
+    private final Dimension INPUT_SIZE = new Dimension(200, 28);   // box width, height
+    private final int CORNER_RADIUS = 12;                          // roundness of corners
+    private final Color BORDER_COLOR = new Color(25, 55, 109);     // normal border (blue)
+    private final Color FOCUS_COLOR = new Color(40, 167, 69);      // border when typing (green)
+
+    public StudentRecord() {
+        setTitle("Student Record Form");
+        setSize(400, 550);                       // tall window
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        initComponents();
+        initEvents();
+    }
+
+    // ---------- Build the GUI ----------
+    private void initComponents() {
+        // Heading
+        titleLabel = new JLabel("STUDENT RECORD FORM", SwingConstants.CENTER);
+        titleLabel.setFont(new Font("Open Sans", Font.BOLD, 18));
+        titleLabel.setForeground(Color.WHITE);
+        titleLabel.setOpaque(true);
+        titleLabel.setBackground(new Color(25, 55, 109));
+        titleLabel.setBorder(BorderFactory.createEmptyBorder(15, 30, 15, 30));
+        add(titleLabel, BorderLayout.NORTH);
+
+        // Form panel: label on top, input box below
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
+        formPanel.setBorder(BorderFactory.createEmptyBorder(30, 30, 10, 30));
+        formPanel.setBackground(UIManager.getColor("Panel.background"));
+
+        Font labelFont = new Font("Open Sans", Font.BOLD, 14);
+
+        nameLabel = new JLabel("Student Name:");
+        nameLabel.setFont(labelFont);
+        nameField = new RoundedTextField(CORNER_RADIUS);
+
+        courseLabel = new JLabel("Course:");
+        courseLabel.setFont(labelFont);
+        courseField = new RoundedTextField(CORNER_RADIUS);
+
+        yearLabel = new JLabel("Year Level:");
+        yearLabel.setFont(labelFont);
+        yearBox = new JComboBox<>(new String[]{
+                "Select Year", "1st Year", "2nd Year", "3rd Year", "4th Year"});
+        yearBox.setBorder(BorderFactory.createLineBorder(BORDER_COLOR, 2));
+
+        addField(formPanel, nameLabel, nameField);
+        addField(formPanel, courseLabel, courseField);
+        addField(formPanel, yearLabel, yearBox);
+
+        add(formPanel, BorderLayout.CENTER);
+
+        // Buttons
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+        buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
+
+        saveButton = new JButton("Save");
+        saveButton.setBackground(new Color(40, 167, 69));
+        saveButton.setForeground(Color.WHITE);
+        saveButton.setFocusPainted(false);
+
+        clearButton = new JButton("Clear");
+        clearButton.setBackground(new Color(220, 53, 69));
+        clearButton.setForeground(Color.WHITE);
+        clearButton.setFocusPainted(false);
+
+        buttonPanel.add(saveButton);
+        buttonPanel.add(clearButton);
+        add(buttonPanel, BorderLayout.SOUTH);
+    }
+
+    // Helper: label on top (upper-left), fixed-size box below it
+    private void addField(JPanel panel, JLabel label, JComponent input) {
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        input.setPreferredSize(INPUT_SIZE);
+        input.setMaximumSize(INPUT_SIZE);        // stops the box from stretching
+        input.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Rounded border + color change when typing (text fields only)
+        if (input instanceof JTextField) {
+            input.setBorder(new RoundedBorder(CORNER_RADIUS, BORDER_COLOR));
+            input.addFocusListener(new FocusAdapter() {
+                @Override
+                public void focusGained(FocusEvent e) {
+                    input.setBorder(new RoundedBorder(CORNER_RADIUS, FOCUS_COLOR));
+                }
+
+                @Override
+                public void focusLost(FocusEvent e) {
+                    input.setBorder(new RoundedBorder(CORNER_RADIUS, BORDER_COLOR));
+                }
+            });
+        }
+
+        panel.add(label);
+        panel.add(Box.createRigidArea(new Dimension(0, 5)));   // space: label -> box
+        panel.add(input);
+        panel.add(Box.createRigidArea(new Dimension(0, 25)));  // space: box -> next label
+    }
+
+    // ================= EVENT HANDLING =================
+    // GROUP NAME: <Your Group Name> | MEMBERS: <Member 1>, <Member 2>, <Member 3>
+    private void initEvents() {
+        saveButton.addActionListener(e -> saveRecord());
+        clearButton.addActionListener(e -> clearFields());
+    }
+
+    // ---------- Save: validation + call file handler ----------
+    private void saveRecord() {
+        String name = nameField.getText().trim();
+        String course = courseField.getText().trim();
+        String year = (String) yearBox.getSelectedItem();
+
+        // Input validation
+        if (name.isEmpty() || course.isEmpty() || year.equals("Select Year")) {
+            JOptionPane.showMessageDialog(this,
+                    "Please fill in all fields before saving.",
+                    "Incomplete Information",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        Student student = new Student(name, course, year);
+
+        try {
+            fileHandler.saveStudent(student);
+            JOptionPane.showMessageDialog(this,
+                    "Student record saved successfully!",
+                    "Success",
+                    JOptionPane.INFORMATION_MESSAGE);
+            clearFields();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Error saving file: " + ex.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // ---------- Clear ----------
+    private void clearFields() {
+        nameField.setText("");
+        courseField.setText("");
+        yearBox.setSelectedIndex(0);
+        nameField.requestFocus();
+    }
+
+    // ================= CUSTOM COMPONENTS =================
+
+    // Rounded border
+    private static class RoundedBorder extends AbstractBorder {
+        private final int radius;
+        private final Color color;
+
+        RoundedBorder(int radius, Color color) {
+            this.radius = radius;
+            this.color = color;
+        }
+
+        @Override
+        public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(color);
+            g2.setStroke(new BasicStroke(2));
+            g2.drawRoundRect(x + 1, y + 1, w - 3, h - 3, radius, radius);
+            g2.dispose();
+        }
+
+        @Override
+        public Insets getBorderInsets(Component c) {
+            return new Insets(4, 10, 4, 10);   // padding inside the box
+        }
+    }
+
+    // Text field with a rounded white background
+    private static class RoundedTextField extends JTextField {
+        private final int radius;
+
+        RoundedTextField(int radius) {
+            this.radius = radius;
+            setOpaque(false);   // removes the default square white background
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(getBackground());
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, radius, radius);
+            g2.dispose();
+            super.paintComponent(g);   // draws the text
+        }
+    }
+}
